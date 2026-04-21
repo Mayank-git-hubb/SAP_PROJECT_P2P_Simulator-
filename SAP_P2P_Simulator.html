@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP P2P Simulator - Capstone</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --sap-blue: #0052cc;
+            --sap-blue-hover: #0047b3;
+            --sap-blue-light: #e8f0ff;
+            --sap-bg: #f5f7fb;
+            --sap-panel-bg: #ffffff;
+            --sap-text: #1a1f36;
+            --sap-border: #d0dae8;
+            --sap-border-light: #e8ecf5;
+            --sap-active: #e8f0ff;
+            --sap-success: #188038;
+            --sap-success-light: #dffcf0;
+            --sap-error: #c41e3a;
+            --sap-error-light: #fce4e6;
+            --sap-warning: #d97706;
+            --sap-warning-light: #fef3c7;
+            --sap-table-header: #f9fafb;
+            --sap-accent: #00a896;
+            --ink-soft: #626b7a;
+            --ink-lighter: #8f95a3;
+        }
+
+        body {
+            font-family: "Manrope", "Segoe UI", "Trebuchet MS", sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #f5f7fb 0%, #eef2fa 50%, #f0f6ff 100%);
+            color: var(--sap-text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-header {
+            background: linear-gradient(135deg, #0052cc 0%, #0047b3 100%);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0, 82, 204, 0.15);
+            z-index: 10;
+        }
+
+        .header-title { font-weight: 700; font-size: 17px; letter-spacing: -0.3px; }
+        .header-user { font-size: 13px; opacity: 0.92; font-weight: 500; }
+
+        .toolbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--sap-border-light);
+            padding: 12px 24px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            z-index: 9;
+        }
+
+        .toolbar-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--ink-soft);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+        .toolbar-btn:hover { background: var(--sap-blue-light); color: var(--sap-blue); }
+        .toolbar-btn.highlight { border-color: var(--sap-blue); color: var(--sap-blue); font-weight: 600; background: var(--sap-blue-light);}
+        .toolbar-btn.highlight:hover { background: #d9e7ff; }
+        .toolbar-spacer { flex: 1; }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 80px);
+        }
+
+        /* Left Panel - Nav */
+        .nav-panel {
+            width: 280px;
+            background: #ffffff;
+            border-right: 1px solid var(--sap-border-light);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 6px rgba(0,0,0,0.04);
+            z-index: 5;
+            overflow-y: auto;
+        }
+        .nav-header {
+            padding: 18px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--sap-border-light);
+            background: linear-gradient(180deg, #f9fbff 0%, #f5f9ff 100%);
+            color: var(--ink-soft);
+            font-size: 14px;
+            letter-spacing: -0.2px;
+        }
+        .step-item {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--sap-border-light);
+            cursor: not-allowed;
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #a0a8b5;
+            transition: all 0.22s ease;
+            font-weight: 500;
+        }
+        .step-item.unlocked {
+            cursor: pointer;
+            color: var(--ink-soft);
+        }
+        .step-item.unlocked:hover {
+            background-color: var(--sap-blue-light);
+            border-left: 3px solid transparent;
+        }
+        .step-item.active {
+            background-color: var(--sap-blue-light);
+            border-left: 4px solid var(--sap-blue);
+            color: var(--sap-blue);
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .step-num {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #eee;
+            display: flex; justify-content: center; align-items: center;
+            margin-right: 12px; font-size: 12px; font-weight: bold;
+            color: #666;
+        }
+        .step-item.active .step-num { background: var(--sap-blue); color: white; }
+        .step-item.completed .step-num { background: var(--sap-success); color: white; }
+
+        /* Center Panel - Work Area */
+        .work-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+        .dashboard-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .kpi-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+            border: 1px solid var(--sap-border-light);
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 82, 204, 0.12);
+            border-color: var(--sap-border);
+        }
+        .kpi-label { font-size: 12px; color: var(--ink-lighter); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-value { font-size: 28px; font-weight: 800; color: var(--sap-blue); line-height: 1; }
+        .kpi-sub { font-size: 12px; color: var(--ink-lighter); margin-top: 6px; }
+        .chart-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+            border: 1px solid var(--sap-border-light);
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+        .chart-title { font-size: 14px; color: var(--sap-text); font-weight: 700; margin-bottom: 12px; }
+        #kpi-chart { width: 100%; height: 110px; display: block; }
+        .work-card {
+            background: var(--sap-panel-bg);
+            border: 1px solid var(--sap-border-light);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+            display: none;
+            transition: box-shadow 0.24s ease, border-color 0.24s ease;
+        }
+        .work-card:hover {
+            box-shadow: 0 8px 20px rgba(0, 82, 204, 0.10);
+            border-color: var(--sap-border);
+        }
+        .work-card.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--sap-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, #fafafb 0%, #f7f9ff 100%);
+        }
+        .card-title { font-weight: 700; font-size: 17px; color: var(--sap-text); letter-spacing: -0.3px; }
+        .t-code { font-family: "Monaco", "Courier New", monospace; background: var(--sap-blue-light); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--sap-blue); font-weight: 700;}
+        .card-body { padding: 20px; }
+
+        /* Forms */
+        .sap-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 30px;
+            margin-bottom: 25px;
+        }
+        .sap-form-group {
+            display: flex;
+            align-items: center;
+        }
+        .sap-form-group label {
+            width: 140px;
+            font-size: 13px;
+            color: var(--ink-soft);
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+        .sap-form-group input, .sap-form-group select {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d0dae8;
+            border-radius: 7px;
+            font-size: 13px;
+            font-family: inherit;
+            background-color: #fafbfc;
+            transition: all 0.2s ease;
+        }
+        .sap-form-group input:focus, .sap-form-group select:focus {
+            outline: none;
+            border-color: var(--sap-blue);
+            box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.08);
+            background-color: #ffffff;
+        }
+        .sap-form-group input:disabled, .sap-form-group select:disabled {
+            background-color: #f6f6f6;
+            color: #555;
+            cursor: not-allowed;
+            border-color: #ccc;
+        }
+        .table-input {
+            width: 80px; padding: 4px; border: 1px solid #ccc;
+        }
+
+        .currency-prefix {
+            display: inline-block;
+            width: 16px;
+            text-align: center;
+            font-weight: 700;
+            color: #355f95;
+        }
+
+        .footer-action {
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--sap-border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .sap-btn {
+            background-color: white;
+            color: var(--sap-blue);
+            border: 1.5px solid var(--sap-blue);
+            padding: 10px 18px;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 8px;
+            transition: all 0.22s ease;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+        .sap-btn:hover { background-color: var(--sap-blue-light); border-color: var(--sap-blue); }
+        .sap-btn.primary {
+            background: linear-gradient(135deg, #0052cc 0%, #003a99 100%);
+            color: white;
+            font-weight: 700;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 82, 204, 0.25);
+        }
+        .sap-btn.primary:hover { 
+            background: linear-gradient(135deg, #0047b3 0%, #002f7a 100%);
+            box-shadow: 0 6px 16px rgba(0, 82, 204, 0.35);
+            transform: translateY(-1px);
+        }
+        .sap-btn:disabled { background-color: #f0f2f5; border-color: #d0dae8; color: #8f95a3; cursor: not-allowed; }
+
+        /* Tables inside cards */
+        .sap-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 24px;
+        }
+        .sap-table th, .sap-table td {
+            border: 1px solid var(--sap-border-light);
+            padding: 12px 14px;
+            text-align: left;
+        }
+        .sap-table th { background-color: #f9fafb; color: var(--ink-soft); font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 0.4px; }
+        .sap-table tbody tr { transition: background-color 0.2s ease; }
+        .sap-table tbody tr:hover { background-color: #f9fbff; }
+
+        /* Right Panel - Doc Trail */
+        .trail-panel {
+            width: 360px;
+            background: var(--sap-panel-bg);
+            border-left: 1px solid var(--sap-border-light);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+            box-shadow: -2px 0 6px rgba(0,0,0,0.04);
+        }
+        .trail-header {
+            padding: 18px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--sap-border-light);
+            background: linear-gradient(180deg, #f9fbff 0%, #f5f9ff 100%);
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--ink-soft);
+            font-size: 14px;
+            letter-spacing: -0.2px;
+        }
+        .trail-header-actions { display: flex; gap: 8px; }
+        .trail-content {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .doc-entry {
+            background: white;
+            border: 1px solid var(--sap-border-light);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--sap-blue);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            font-size: 12px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+        .doc-entry:hover {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            transform: translateX(2px);
+        }
+        .doc-entry .title { font-weight: 700; font-size: 13px; margin-bottom: 6px; color: var(--sap-text); }
+        .doc-entry .doc-number { color: var(--sap-success); font-weight: 700; font-size: 14px; margin-bottom: 8px; font-family: "Monaco", monospace; }
+        .doc-entry .data-row { display: flex; margin-bottom: 5px; align-items: flex-start; }
+        .doc-entry .data-label { color: var(--ink-lighter); width: 75px; font-weight: 700; }
+        .doc-entry .data-value { color: #1a1f36; font-family: "Monaco", monospace; font-weight: 500; }
+        .doc-entry .time { position: absolute; top: 14px; right: 14px; color: #a0a8b5; font-size: 11px; font-weight: 500; }
+
+        .sys-msg {
+            padding: 10px 15px;
+            background-color: var(--sap-active);
+            border: 1px solid #b7d8f5;
+            border-radius: 2px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            display: none;
+        }
+
+        .three-way-match {
+            display: flex; gap: 15px; margin-bottom: 20px;
+        }
+        .match-box {
+            flex: 1; background: #fff; border: 1px solid var(--sap-border); padding: 15px; border-radius: 2px; text-align: center;
+        }
+        .match-box .label { font-size: 12px; color: #666; margin-bottom: 5px; }
+        .match-box .val { font-size: 18px; font-weight: bold; color: var(--sap-blue); }
+        .match-status { text-align: center; padding: 14px 12px; color: var(--sap-success); border: 1.5px solid #c1e6c1; font-weight: 700; font-size: 14px; border-radius: 8px; margin-bottom: 20px; background: var(--sap-success-light); }
+        .match-status.success { background: var(--sap-success-light); border-color: #86d896; color: var(--sap-success); }
+        .match-status.error { background: var(--sap-error-light); border-color: #e8a3ad; color: var(--sap-error); }
+        .match-status.warn { background: var(--sap-warning-light); border-color: #f3c96f; color: var(--sap-warning); }
+        .rule-box {
+            border: 1.5px dashed #b6c9df;
+            background: #f8fbff;
+            color: var(--ink-soft);
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+        .status-pill {
+            display: inline-block;
+            font-size: 11px;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .status-pill.open { background: var(--sap-success-light); color: #0e5d28; border-color: #86d896; }
+        .status-pill.blocked { background: var(--sap-error-light); color: #9e1a2e; border-color: #e8a3ad; }
+        .status-pill.closed { background: var(--sap-blue-light); color: #0047b3; border-color: #addeff; }
+
+        @media (max-width: 1200px) {
+            .dashboard-strip { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .trail-panel { width: 300px; }
+        }
+
+        @media (max-width: 980px) {
+            body { overflow: auto; height: auto; }
+            .main-container { flex-direction: column; height: auto; }
+            .nav-panel, .trail-panel { width: 100%; border: 0; border-bottom: 1px solid var(--sap-border); }
+            .sap-form-grid { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+            .three-way-match { flex-direction: column; }
+        }
+
+        @media print {
+            body { background: #fff; overflow: visible; }
+            .top-header, .toolbar, .nav-panel, .work-area { display: none !important; }
+            .trail-panel { width: 100%; border: 0; }
+            .trail-content { overflow: visible; background: #fff; }
+        }
+
+        /* ABAP Code Block snippet styles */
+        .abap-code {
+            background:#1e1e1e; color:#d4d4d4; padding:15px; border-radius:4px; 
+            font-family:monospace; font-size:12px; margin-bottom:20px; overflow-x:auto;
+            border-left: 4px solid var(--sap-blue);
+        }
+        .abap-kw { color: #569cd6; font-weight: bold; }
+        .abap-cmt { color: #6a9955; }
+        .abap-str { color: #ce9178; }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="header-title">SAP Easy Access - P2P Simulator</div>
+        <div class="header-user">Mayank Malik | Roll: 2329126 | Course: SAP Business Data Cloud</div>
+    </div>
+    <div class="toolbar">
+        <button class="toolbar-btn highlight" onclick="startCustom()">&#x271A; Start Custom Blank Run</button>
+        <button class="toolbar-btn" onclick="resetSim()">&#x21BA; Reset Case Study Run</button>
+        <button class="toolbar-btn">&#x25C0; Back</button>
+        <div class="toolbar-spacer"></div>
+        <button class="toolbar-btn" onclick="exportTrailCSV()">Export Trail CSV</button>
+        <button class="toolbar-btn" onclick="exportTrailPDF()">Export Trail PDF</button>
+    </div>
+
+    <div class="main-container">
+        <!-- Sidebar Navigation -->
+        <div class="nav-panel">
+            <div class="nav-header">Procure-to-Pay Cycle</div>
+            <div class="step-item active unlocked" id="nav-1" onclick="navToStep(1)">
+                <div class="step-num">1</div> Purchase Requisition
+            </div>
+            <div class="step-item" id="nav-2" onclick="navToStep(2)">
+                <div class="step-num">2</div> RFQ & Quotation
+            </div>
+            <div class="step-item" id="nav-3" onclick="navToStep(3)">
+                <div class="step-num">3</div> Purchase Order
+            </div>
+            <div class="step-item" id="nav-4" onclick="navToStep(4)">
+                <div class="step-num">4</div> Goods Receipt
+            </div>
+            <div class="step-item" id="nav-5" onclick="navToStep(5)">
+                <div class="step-num">5</div> Invoice Verification
+            </div>
+            <div class="step-item" id="nav-6" onclick="navToStep(6)">
+                <div class="step-num">6</div> Vendor Payment
+            </div>
+            <div class="step-item unlocked" id="nav-7" onclick="navToStep(7)" style="margin-top: 20px; border-top: 1px solid var(--sap-border);">
+                <div class="step-num" style="background:#555; color:white;">&#x2699;</div> ABAP Report
+            </div>
+        </div>
+
+        <!-- Center Work Area -->
+        <div class="work-area">
+            <div class="dashboard-strip">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total Documents</div>
+                        <div class="kpi-value" id="kpi-docs">0</div>
+                        <div class="kpi-sub">Entries in flow log</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Open POs</div>
+                        <div class="kpi-value" id="kpi-open">0</div>
+                        <div class="kpi-sub">Pending closure</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Blocked Invoices</div>
+                        <div class="kpi-value" id="kpi-blocked">0</div>
+                        <div class="kpi-sub">Need release action</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Cycle Value (INR)</div>
+                        <div class="kpi-value" id="kpi-value">0.00</div>
+                        <div class="kpi-sub">PO net amount</div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Document Pipeline Overview</div>
+                    <canvas id="kpi-chart" width="540" height="120"></canvas>
+                </div>
+            </div>
+            
+            <!-- Step 1 -->
+            <div class="work-card active" id="card-1">
+                <div class="card-header">
+                    <span class="card-title">Create Purchase Requisition</span>
+                    <span class="t-code">ME51N</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-1" class="sys-msg"></div>
+                    <div class="sap-form-grid">
+                        <div class="sap-form-group">
+                            <label>Material</label>
+                            <input type="text" id="s1-mat" value="STEEL-001" placeholder="e.g. STEEL-001">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Short Text</label>
+                            <input type="text" id="s1-desc" value="Steel Sheets" placeholder="Item description">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="s1-qty" value="500" placeholder="Qty">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Unit of Measure</label>
+                            <input type="text" id="s1-uom" value="EA">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Plant</label>
+                            <input type="text" id="s1-plant" value="1000">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Delivery Date</label>
+                            <input type="date" id="s1-date">
+                        </div>
+                    </div>
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-1" onclick="executeStep1()">Save Requisition</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="work-card" id="card-2">
+                <div class="card-header">
+                    <span class="card-title">Maintain Quotations</span>
+                    <span class="t-code">ME47/ME49</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-2" class="sys-msg"></div>
+                    <div class="sap-form-group" style="margin-bottom: 15px;">
+                        <label>Purch. Req. No.</label>
+                        <input type="text" id="s2-pr" disabled>
+                    </div>
+                    <table class="sap-table">
+                        <thead>
+                            <tr>
+                                <th>Vendor</th>
+                                <th>Name</th>
+                                <th>Material</th>
+                                <th>Quoted Price (per EA)</th>
+                                <th>Select</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>V-1001</td>
+                                <td>Tata Steel Ltd</td>
+                                <td class="t-mat">STEEL-001</td>
+                                <td><span class="currency-prefix">₹</span><input type="number" step="0.01" class="table-input" id="price-v1" value="1250.00"></td>
+                                <td><input type="radio" name="vendor" value="V-1001" checked></td>
+                            </tr>
+                            <tr>
+                                <td>V-1002</td>
+                                <td>JSW Steel</td>
+                                <td class="t-mat">STEEL-001</td>
+                                <td><span class="currency-prefix">₹</span><input type="number" step="0.01" class="table-input" id="price-v2" value="1300.00"></td>
+                                <td><input type="radio" name="vendor" value="V-1002"></td>
+                            </tr>
+                            <tr>
+                                <td>V-1003</td>
+                                <td>Essar Steel</td>
+                                <td class="t-mat">STEEL-001</td>
+                                <td><span class="currency-prefix">₹</span><input type="number" step="0.01" class="table-input" id="price-v3" value="1420.00"></td>
+                                <td><input type="radio" name="vendor" value="V-1003"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-2" onclick="executeStep2()">Accept Quote & Update Tables</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="work-card" id="card-3">
+                <div class="card-header">
+                    <span class="card-title">Create Purchase Order</span>
+                    <span class="t-code">ME21N</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-3" class="sys-msg"></div>
+                    <div class="sap-form-grid">
+                        <div class="sap-form-group">
+                            <label>Vendor</label>
+                            <input type="text" id="s3-vendor" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Purch. Org</label>
+                            <input type="text" id="s3-porg" value="1000">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Material</label>
+                            <input type="text" id="s3-mat" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>PO Quantity</label>
+                            <input type="number" id="s3-qty">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Net Price</label>
+                            <input type="number" step="0.01" id="s3-price">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Currency</label>
+                            <input type="text" value="INR" disabled>
+                        </div>
+                    </div>
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-3" onclick="executeStep3()">Save Purchase Order</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="work-card" id="card-4">
+                <div class="card-header">
+                    <span class="card-title">Goods Receipt (MIGO)</span>
+                    <span class="t-code">MIGO (Mvt 101)</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-4" class="sys-msg"></div>
+                    <div class="rule-box">Delivery tolerance rule: if GR differs from PO by more than 5%, the item is marked for review.</div>
+                    <div class="sap-form-grid">
+                        <div class="sap-form-group">
+                            <label>Purchase Order</label>
+                            <input type="text" id="s4-po" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Movement Type</label>
+                            <input type="text" value="101" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Material</label>
+                            <input type="text" id="s4-mat" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Delivered Quantity</label>
+                            <input type="number" id="s4-qty" value="500">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Plant / SLoc</label>
+                            <input type="text" value="1000 / 0001" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label style="color:var(--sap-blue); font-weight:bold;">Item OK</label>
+                            <input type="checkbox" id="s4-ok" checked style="flex:none; width:auto; transform: scale(1.3);">
+                        </div>
+                    </div>
+                    <div class="footer-action">
+                        <span id="gr-variance-status" style="margin-right:auto; color:#6b7280; font-size:12px; align-self:center;">Awaiting posting...</span>
+                        <button class="sap-btn primary" id="btn-4" onclick="executeStep4()">Post Goods Receipt</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="work-card" id="card-5">
+                <div class="card-header">
+                    <span class="card-title">Enter Incoming Invoice</span>
+                    <span class="t-code">MIRO</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-5" class="sys-msg"></div>
+                    <div class="rule-box">Invoice tolerance rule: quantity variance up to 2% and amount variance up to 1% is allowed for auto-posting.</div>
+                    
+                    <div style="background:#f9f9f9; padding:15px; border:1px solid #ddd; margin-bottom: 20px;">
+                        <h4 style="margin:0 0 10px 0; color:#555;">Three-Way Match Verification</h4>
+                        <div class="three-way-match">
+                            <div class="match-box">
+                                <div class="label">PO Quantity</div>
+                                <div class="val" id="mw-po">-</div>
+                            </div>
+                            <div class="match-box">
+                                <div class="label">GR Quantity</div>
+                                <div class="val" id="mw-gr">-</div>
+                            </div>
+                            <div class="match-box">
+                                <div class="label">Invoice Quantity</div>
+                                <div class="val" id="mw-inv">-</div>
+                            </div>
+                        </div>
+                        <div class="match-status" id="match-status">Pending Verification...</div>
+                        <div id="invoice-tolerance-status" style="margin-top:10px; font-size:12px; color:#516072;">No tolerance check executed yet.</div>
+                    </div>
+
+                    <div class="sap-form-grid">
+                        <div class="sap-form-group">
+                            <label>PO Reference</label>
+                            <input type="text" id="s5-po" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Invoice Quantity</label>
+                            <input type="number" id="s5-qty" oninput="verifyMatch()">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Amount (INR)</label>
+                            <input type="number" step="0.01" id="s5-amt">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Invoice Date</label>
+                            <input type="date" id="s5-date">
+                        </div>
+                        <div class="sap-form-group" style="grid-column: 1 / -1;">
+                            <label>Balance</label>
+                            <input type="text" style="color:var(--sap-success); font-weight:bold" value="0.00" disabled>
+                        </div>
+                    </div>
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-5" onclick="executeStep5()">Post Invoice</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="work-card" id="card-6">
+                <div class="card-header">
+                    <span class="card-title">Automatic Payment Transactions</span>
+                    <span class="t-code">F110</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-6" class="sys-msg"></div>
+                    <div class="rule-box">Payment rule: invoices flagged as blocked cannot be paid until manually released.</div>
+                    <div class="sap-form-grid">
+                        <div class="sap-form-group">
+                            <label>Run Date</label>
+                            <input type="date" id="s6-date">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Identification</label>
+                            <input type="text" value="PMNT1">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Company Code</label>
+                            <input type="text" value="1000">
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Vendor</label>
+                            <input type="text" id="s6-vendor" disabled>
+                        </div>
+                        <div class="sap-form-group">
+                            <label>Next P/Date</label>
+                            <input type="date" id="s6-ndate">
+                        </div>
+                    </div>
+                    <p id="payment-block-text" style="font-size:12px; color:#b42318; margin-top:4px; margin-bottom:10px; display:none;">Invoice is blocked for payment due to variance.</p>
+                    <p style="color:#666; font-size:13px; margin: 20px 0;">Schedule payment proposal and payment run. All open vendor invoices (BSIK) will be cleared to BSAD.</p>
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-6" onclick="executeStep6()">Schedule & Post Payment</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 7: ABAP Report -->
+            <div class="work-card" id="card-7">
+                <div class="card-header">
+                    <span class="card-title">Custom ABAP Report - PO Aging</span>
+                    <span class="t-code">ZPO_AGING</span>
+                </div>
+                <div class="card-body">
+                    <div id="msg-7" class="sys-msg"></div>
+                    <p style="font-size:13px; margin-top:0; color:#555;">This custom program executes a SQL JOIN on transparent database tables <strong>EKKO</strong> (Headers) and <strong>EKPO</strong> (Items) to calculate aging on open Purchase Orders.</p>
+                    
+                    <div class="abap-code">
+<span class="abap-kw">REPORT</span> zpo_aging_report.
+
+<span class="abap-kw">TYPES</span>: <span class="abap-kw">BEGIN OF</span> ty_po,
+  ebeln <span class="abap-kw">TYPE</span> ekko-ebeln,  lifnr <span class="abap-kw">TYPE</span> ekko-lifnr,
+  bedat <span class="abap-kw">TYPE</span> ekko-bedat,  matnr <span class="abap-kw">TYPE</span> ekpo-matnr,
+  menge <span class="abap-kw">TYPE</span> ekpo-menge,  days_open <span class="abap-kw">TYPE</span> i,
+<span class="abap-kw">END OF</span> ty_po.
+<span class="abap-kw">DATA</span>: lt_po <span class="abap-kw">TYPE TABLE OF</span> ty_po.
+
+<span class="abap-cmt">" JOIN EKKO + EKPO — fetch open non-deleted POs</span>
+<span class="abap-kw">SELECT</span> ekko~ebeln ekko~lifnr ekko~bedat ekpo~matnr ekpo~menge
+  <span class="abap-kw">FROM</span> ekko <span class="abap-kw">JOIN</span> ekpo <span class="abap-kw">ON</span> ekpo~ebeln = ekko~ebeln
+  <span class="abap-kw">INTO TABLE</span> @lt_po
+  <span class="abap-kw">WHERE</span> ekko~loekz = <span class="abap-str">' '</span> <span class="abap-kw">AND</span> ekpo~elikz = <span class="abap-str">' '</span>.
+
+<span class="abap-kw">LOOP AT</span> lt_po <span class="abap-kw">INTO DATA</span>(ls_po).
+  ls_po-days_open = sy-datum - ls_po-bedat.
+  <span class="abap-kw">MODIFY</span> lt_po <span class="abap-kw">FROM</span> ls_po.
+<span class="abap-kw">ENDLOOP</span>.
+
+<span class="abap-kw">CALL FUNCTION</span> <span class="abap-str">'REUSE_ALV_GRID_DISPLAY'</span>
+  <span class="abap-kw">EXPORTING</span> i_structure_name = <span class="abap-str">'ZTY_PO'</span>
+  <span class="abap-kw">TABLES</span>    t_outtab         = lt_po.
+                    </div>
+
+                    <div class="footer-action">
+                        <button class="sap-btn primary" id="btn-7" onclick="executeStep7()">▶ Execute Report (F8)</button>
+                        <button class="sap-btn" onclick="exportReportCSV()">Export ALV CSV</button>
+                    </div>
+
+                    <div id="alv-grid" style="display:none; margin-top:20px;">
+                        <div style="font-weight:bold; padding:8px 12px; background:#eff3f8; font-size:13px; color:#085caf; border:1px solid var(--sap-border); border-bottom:none; display:flex; justify-content:space-between;">
+                            <span>Reporting ALV Grid Display</span>
+                            <span>ZPO_AGING_REPORT</span>
+                        </div>
+                        <table class="sap-table" style="margin-bottom:0;">
+                            <thead>
+                                <tr>
+                                    <th>PO Number (EBELN)</th>
+                                    <th>Vendor (LIFNR)</th>
+                                    <th>PO Date (BEDAT)</th>
+                                    <th>Material (MATNR)</th>
+                                    <th>Qty (MENGE)</th>
+                                    <th>Days Open</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alv-body">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Panel - Doc Trail -->
+        <div class="trail-panel">
+            <div class="trail-header">
+                <span>Document Flow</span>
+                <div class="trail-header-actions">
+                    <button class="toolbar-btn" style="font-size:11px; padding:2px 6px;" onclick="exportTrailCSV()">CSV</button>
+                    <button class="toolbar-btn" style="font-size:11px; padding:2px 6px;" onclick="exportTrailPDF()">PDF</button>
+                </div>
+            </div>
+            <div class="trail-content" id="doc-trail">
+                <div style="color:#999; font-size:12px; text-align:center; padding:20px;">
+                    No documents generated yet.<br>Complete Step 1 to begin.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Init dates
+        document.getElementById('s1-date').valueAsDate = new Date();
+        document.getElementById('s5-date').valueAsDate = new Date();
+        document.getElementById('s6-date').valueAsDate = new Date();
+        
+        let d = new Date();
+        d.setDate(d.getDate() + 7);
+        document.getElementById('s6-ndate').valueAsDate = d;
+
+        // State
+        const state = {
+            docs: [],
+            seededOpenPos: [
+                { po: '4500018892', vendor: 'V-1002', poDate: daysAgo(14), material: 'ALUM-045', qty: 200, status: 'OPEN' }
+            ]
+        };
+
+        updateDashboard();
+        drawPipelineChart();
+
+        function daysAgo(num) {
+            const x = new Date();
+            x.setDate(x.getDate() - num);
+            return x;
+        }
+
+        function toISO(dateObj) {
+            return dateObj.toISOString().split('T')[0];
+        }
+
+        function daysBetween(a, b) {
+            return Math.floor((a - b) / (1000 * 60 * 60 * 24));
+        }
+
+        function money(x) {
+            const amount = Number(x || 0);
+            return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(amount);
+        }
+
+        function startCustom() {
+            if(confirm("Start a blank custom run? This will clear the case study data.")) {
+                // reset visually
+                ['s1-mat', 's1-desc', 's1-qty', 'price-v1', 'price-v2', 'price-v3'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.value = '';
+                });
+                const radios = document.querySelectorAll('input[name="vendor"]');
+                radios.forEach(r => r.checked = false);
+            }
+        }
+
+        function resetSim() {
+            if(confirm("Are you sure you want to revert to the Case Study original numbers?")) {
+                location.reload();
+            }
+        }
+
+        function randDoc(prefix) {
+            return prefix + Math.floor(Math.random() * 90000 + 10000);
+        }
+
+        function navToStep(n) {
+            if (!document.getElementById('nav-'+n).classList.contains('unlocked')) return;
+            
+            document.querySelectorAll('.step-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-'+n).classList.add('active');
+            
+            document.querySelectorAll('.work-card').forEach(el => el.classList.remove('active'));
+            document.getElementById('card-'+n).classList.add('active');
+        }
+
+        function unlockStep(n) {
+            if (document.getElementById('nav-'+n)) {
+                document.getElementById('nav-'+n).classList.add('unlocked');
+            }
+            if (document.getElementById('nav-'+(n-1))) {
+                document.getElementById('nav-'+(n-1)).classList.add('completed');
+            }
+            navToStep(n);
+        }
+
+        function addToLog(title, num, tables, accTitle, dr, cr) {
+            if(document.getElementById('doc-trail').innerText.includes('No documents')) {
+                document.getElementById('doc-trail').innerHTML = '';
+            }
+            
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            let accHtml = '';
+            if(dr || cr) {
+                accHtml = `
+                    <div style="margin-top:8px; border-top:1px dashed #ccc; padding-top:6px;">
+                        <div style="font-weight:bold; color:#555; margin-bottom:4px;">${accTitle}</div>
+                        ${dr ? `<div style="color:#107e3e">${dr} (+ Debit)</div>` : ''}
+                        ${cr ? `<div style="color:#bb0000">${cr} (- Credit)</div>` : ''}
+                    </div>
+                `;
+            }
+
+            const html = `
+            <div class="doc-entry">
+                <div class="time">${time}</div>
+                <div class="title">${title}</div>
+                <div class="doc-number">${num}</div>
+                <div class="data-row">
+                    <div class="data-label">Tables:</div>
+                    <div class="data-value">${tables}</div>
+                </div>
+                ${accHtml}
+            </div>`;
+            document.getElementById('doc-trail').innerHTML += html;
+
+            state.docs.push({
+                time,
+                title,
+                number: num,
+                tables,
+                accountingTitle: accTitle || '',
+                debit: dr || '',
+                credit: cr || ''
+            });
+            
+            // Auto scroll to bottom
+            const trail = document.getElementById('doc-trail');
+            trail.scrollTop = trail.scrollHeight;
+            updateDashboard();
+            drawPipelineChart();
+        }
+
+        function showSysMsg(step, text) {
+            const m = document.getElementById('msg-'+step);
+            m.innerHTML = '✅ ' + text;
+            m.style.display = 'block';
+        }
+
+        function getVal(id) { return document.getElementById(id).value; }
+        function setVal(id, val) { document.getElementById(id).value = val; }
+
+        function executeStep1() {
+            state.mat = getVal('s1-mat') || 'MAT-001';
+            state.qty = getVal('s1-qty') || 100;
+            state.pr = randDoc('1000');
+            
+            // disable
+            document.getElementById('btn-1').disabled = true;
+            showSysMsg(1, 'Purchase Requisition ' + state.pr + ' created successfully.');
+            
+            addToLog('Purchase Requisition', state.pr, 'EBAN', '', '', '');
+            
+            // prep step 2
+            setVal('s2-pr', state.pr);
+            document.querySelectorAll('.t-mat').forEach(el => el.innerText = state.mat);
+            setTimeout(() => unlockStep(2), 1000);
+        }
+
+        function executeStep2() {
+            const vendorInput = document.querySelector('input[name="vendor"]:checked');
+            if(!vendorInput) {
+                alert("Please select a vendor."); return;
+            }
+            state.vendor = vendorInput.value;
+            // Get price from the sibling input field
+            const tr = vendorInput.closest('tr');
+            const priceInput = tr.querySelector('.table-input');
+            state.price = parseFloat(priceInput.value) || 0;
+            
+            state.rfq = randDoc('6000');
+            
+            document.getElementById('btn-2').disabled = true;
+            showSysMsg(2, 'Vendor ' + state.vendor + ' selected with price ' + money(state.price) + '. EKKO/EKPO (AN) updated.');
+            
+            addToLog('RFQ / Quotation', state.rfq, 'EKKO, EKPO (AN)', '', '', '');
+            
+            // prep step 3
+            setVal('s3-vendor', state.vendor);
+            setVal('s3-mat', state.mat);
+            setVal('s3-qty', state.qty);
+            setVal('s3-price', state.price.toFixed(2));
+            setTimeout(() => unlockStep(3), 1000);
+        }
+
+        function executeStep3() {
+            state.po = randDoc('45000');
+            state.poQty = parseFloat(getVal('s3-qty')) || state.qty;
+            state.poPrice = parseFloat(getVal('s3-price')) || state.price;
+            state.poDate = new Date();
+            state.poClosed = false;
+            state.invoiceBlocked = false;
+            state.paymentPosted = false;
+            
+            document.getElementById('btn-3').disabled = true;
+            showSysMsg(3, 'Standard PO ' + state.po + ' created under POrg 1000.');
+            
+            addToLog('Purchase Order', state.po, 'EKKO, EKPO', 'Accounting Impact:', 'Commitment Recorded (No FI post)', '');
+            
+            // prep step 4
+            setVal('s4-po', state.po);
+            setVal('s4-mat', state.mat);
+            setVal('s4-qty', state.poQty); // default GR qty to PO qty
+            setTimeout(() => unlockStep(4), 1000);
+            updateDashboard();
+        }
+
+        function executeStep4() {
+            state.gr = randDoc('50000');
+            state.grQty = parseFloat(getVal('s4-qty')) || 0;
+            if (state.grQty <= 0) {
+                alert('Delivered quantity should be greater than zero.');
+                return;
+            }
+
+            const variancePct = Math.abs(state.grQty - state.poQty) / state.poQty * 100;
+            state.grVariancePct = variancePct;
+            if (variancePct > 5) {
+                document.getElementById('gr-variance-status').style.color = 'var(--sap-warning)';
+                document.getElementById('gr-variance-status').innerText = 'Review required: delivery variance ' + variancePct.toFixed(1) + '% exceeds 5% tolerance.';
+            } else {
+                document.getElementById('gr-variance-status').style.color = 'var(--sap-success)';
+                document.getElementById('gr-variance-status').innerText = 'Delivery within tolerance (' + variancePct.toFixed(1) + '%).';
+            }
+            
+            document.getElementById('btn-4').disabled = true;
+            showSysMsg(4, 'Material document ' + state.gr + ' posted for qty ' + state.grQty);
+            
+            addToLog('Goods Receipt (101)', state.gr, 'MKPF, MSEG, MARD', 'FI Document Generated:', 'Dr Inventory / Stock A/C', 'Cr GR/IR Clearing A/C');
+            
+            // prep step 5
+            setVal('s5-po', state.po);
+            setVal('s5-qty', state.grQty); // default invoice qty to GR qty
+            
+            document.getElementById('mw-po').innerText = state.poQty;
+            document.getElementById('mw-gr').innerText = state.grQty;
+            
+            verifyMatch();
+            setTimeout(() => unlockStep(5), 1000);
+            updateDashboard();
+        }
+
+        function verifyMatch() {
+            const invQty = parseFloat(getVal('s5-qty')) || 0;
+            document.getElementById('mw-inv').innerText = invQty;
+            const invAmt = invQty * state.poPrice;
+            const expectedAmt = state.grQty * state.poPrice;
+            const qtyVariancePct = state.grQty > 0 ? Math.abs(invQty - state.grQty) / state.grQty * 100 : 100;
+            const amtVariancePct = expectedAmt > 0 ? Math.abs(invAmt - expectedAmt) / expectedAmt * 100 : 100;
+            const inTolerance = qtyVariancePct <= 2 && amtVariancePct <= 1;
+            
+            const sts = document.getElementById('match-status');
+            if (state.poQty === state.grQty && state.grQty === invQty) {
+                sts.innerText = "✅ Quantities Match. Ready for Posting.";
+                sts.className = "match-status success";
+                document.getElementById('btn-5').disabled = false;
+                state.invoiceBlocked = false;
+            } else if (inTolerance) {
+                sts.innerText = "⚠ Minor variance within tolerance. Posting allowed with warning.";
+                sts.className = "match-status warn";
+                document.getElementById('btn-5').disabled = false;
+                state.invoiceBlocked = false;
+            } else {
+                sts.innerText = "❌ Variance Detected. Invoice Blocked.";
+                sts.className = "match-status error";
+                document.getElementById('btn-5').disabled = false;
+                state.invoiceBlocked = true;
+            }
+            
+            // Calculate amount based on invoice qty
+            setVal('s5-amt', invAmt.toFixed(2));
+            document.getElementById('invoice-tolerance-status').innerText = 'Qty variance: ' + qtyVariancePct.toFixed(2) + '% | Amount variance: ' + amtVariancePct.toFixed(2) + '%';
+        }
+
+        function executeStep5() {
+            const invQty = parseFloat(getVal('s5-qty')) || 0;
+            if (state.invoiceBlocked) {
+                if(!confirm("Warning: 3-way match variance detected. This invoice will be BLOCKED for payment. Continue anyway?")) {
+                    return;
+                }
+            }
+            
+            state.inv = randDoc('51056');
+            state.invQty = invQty;
+            state.invAmt = parseFloat(getVal('s5-amt')) || 0;
+            
+            document.getElementById('btn-5').disabled = true;
+            showSysMsg(5, 'Invoice document ' + state.inv + ' posted' + (state.invoiceBlocked ? ' with payment block.' : '.') );
+            
+            addToLog('Invoice Verification', state.inv, 'BKPF, BSEG, BSIK', 'FI Document Generated:', 'Dr GR/IR Clearing A/C', 'Cr Vendor A/C ('+state.vendor+')');
+            
+            // prep step 6
+            setVal('s6-vendor', state.vendor);
+            document.getElementById('payment-block-text').style.display = state.invoiceBlocked ? 'block' : 'none';
+            setTimeout(() => unlockStep(6), 1000);
+            updateDashboard();
+        }
+
+        function executeStep6() {
+            if (!state.inv) {
+                alert('Post invoice before payment run.');
+                return;
+            }
+            if (state.invoiceBlocked) {
+                alert('Payment cannot be posted because invoice is blocked. Adjust quantities/amounts or release block manually.');
+                showSysMsg(6, 'Payment run stopped due to blocked invoice.');
+                return;
+            }
+            state.pay = randDoc('15000');
+            state.paymentPosted = true;
+            state.poClosed = true;
+            
+            document.getElementById('btn-6').disabled = true;
+            document.getElementById('nav-6').classList.add('completed');
+            showSysMsg(6, 'Payment document ' + state.pay + ' posted. P2P process complete.');
+            
+            addToLog('Vendor Payment', state.pay, 'BKPF, BSEG, BSAK', 'FI Document Generated:', 'Dr Vendor A/C ('+state.vendor+')', 'Cr Bank A/C');
+            
+            setTimeout(() => {
+                alert("Procure-to-Pay process completed successfully! All documents have been linked.");
+            }, 600);
+            updateDashboard();
+            drawPipelineChart();
+        }
+
+        function executeStep7() {
+            document.getElementById('alv-grid').style.display = 'block';
+            
+            const tbody = document.getElementById('alv-body');
+            tbody.innerHTML = '';
+            
+            const rows = [];
+            state.seededOpenPos.forEach(item => rows.push(item));
+
+            if (state.po) {
+                rows.push({
+                    po: state.po,
+                    vendor: state.vendor || '-',
+                    poDate: state.poDate || new Date(),
+                    material: state.mat || '-',
+                    qty: state.poQty || '-',
+                    status: state.poClosed ? 'CLOSED' : (state.invoiceBlocked ? 'BLOCKED' : 'OPEN')
+                });
+            }
+
+            const visibleRows = rows.filter(r => r.status !== 'CLOSED');
+            if (!visibleRows.length) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px;">No open Purchase Orders found for aging report.</td></tr>';
+            } else {
+                visibleRows.forEach(r => {
+                    const today = new Date();
+                    const openDays = Math.max(0, daysBetween(today, r.poDate));
+                    const dayColor = openDays > 10 ? 'var(--sap-error)' : 'var(--sap-success)';
+                    const statusClass = r.status === 'BLOCKED' ? 'blocked' : 'open';
+                    tbody.innerHTML += `<tr>
+                        <td style="color:var(--sap-blue); font-weight:bold;">${r.po}</td>
+                        <td>${r.vendor}</td>
+                        <td>${toISO(r.poDate)}</td>
+                        <td>${r.material}</td>
+                        <td>${r.qty}</td>
+                        <td style="color:${dayColor}; font-weight:bold;">${openDays}</td>
+                        <td><span class="status-pill ${statusClass}">${r.status}</span></td>
+                    </tr>`;
+                });
+            }
+            
+            showSysMsg(7, 'ABAP REPORT ZPO_AGING EXECUTED SUCCESSFULLY. DISPLAYING ALV GRID RESULT.');
+        }
+
+        function updateDashboard() {
+            const openPos = state.po && !state.poClosed ? 1 : 0;
+            const blocked = state.invoiceBlocked ? 1 : 0;
+            const cycleValue = state.poQty && state.poPrice ? state.poQty * state.poPrice : 0;
+
+            document.getElementById('kpi-docs').innerText = state.docs.length;
+            document.getElementById('kpi-open').innerText = openPos + state.seededOpenPos.length;
+            document.getElementById('kpi-blocked').innerText = blocked;
+            document.getElementById('kpi-value').innerText = money(cycleValue);
+        }
+
+        function drawPipelineChart() {
+            const c = document.getElementById('kpi-chart');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const stages = [
+                { label: 'PR', done: !!state.pr },
+                { label: 'RFQ', done: !!state.rfq },
+                { label: 'PO', done: !!state.po },
+                { label: 'GR', done: !!state.gr },
+                { label: 'IV', done: !!state.inv },
+                { label: 'PAY', done: !!state.pay }
+            ];
+
+            ctx.clearRect(0, 0, c.width, c.height);
+            const barW = 70;
+            const gap = 16;
+            const baseY = 90;
+            let x = 18;
+            stages.forEach(s => {
+                const h = s.done ? 56 : 24;
+                ctx.fillStyle = s.done ? '#0d7ec9' : '#cad7e8';
+                ctx.fillRect(x, baseY - h, barW, h);
+                ctx.fillStyle = '#3f556e';
+                ctx.font = '12px Segoe UI';
+                ctx.fillText(s.label, x + 25, baseY + 16);
+                x += barW + gap;
+            });
+        }
+
+        function exportTrailCSV() {
+            if (!state.docs.length) {
+                alert('No document trail entries to export.');
+                return;
+            }
+            const header = ['Time', 'Title', 'Document Number', 'Tables', 'Accounting Title', 'Debit', 'Credit'];
+            const lines = [header.join(',')];
+            state.docs.forEach(d => {
+                const row = [d.time, d.title, d.number, d.tables, d.accountingTitle, d.debit, d.credit]
+                    .map(v => '"' + String(v).replace(/"/g, '""') + '"')
+                    .join(',');
+                lines.push(row);
+            });
+            downloadFile('document_trail.csv', 'text/csv;charset=utf-8;', lines.join('\n'));
+        }
+
+        function exportTrailPDF() {
+            window.print();
+        }
+
+        function exportReportCSV() {
+            const rows = Array.from(document.querySelectorAll('#alv-body tr'));
+            if (!rows.length) {
+                alert('Run the report before exporting.');
+                return;
+            }
+            const header = ['PO Number', 'Vendor', 'PO Date', 'Material', 'Qty', 'Days Open', 'Status'];
+            const lines = [header.join(',')];
+            rows.forEach(tr => {
+                const cols = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
+                if (cols.length) {
+                    lines.push(cols.map(v => '"' + v.replace(/"/g, '""') + '"').join(','));
+                }
+            });
+            downloadFile('po_aging_report.csv', 'text/csv;charset=utf-8;', lines.join('\n'));
+        }
+
+        function downloadFile(name, mime, content) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+    </script>
+</body>
+</html>
